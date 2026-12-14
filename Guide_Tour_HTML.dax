@@ -1,0 +1,121 @@
+// ============================================================================
+//  GUIDED TOUR for Power BI  ·  one DAX measure + the HTML Content visual
+//  Template by Pooja Nair (built with the help of AI) · free to use and adapt
+//  linkedin.com/in/pooja-nair
+// ----------------------------------------------------------------------------
+//  HOW TO USE
+//  1. New measure  ->  paste everything from "Guide Tour HTML =" to the end.
+//  2. Edit only the two blocks marked EDIT: settings and steps.
+//  3. Put the measure in an "HTML Content" visual that covers the whole page.
+//  Full setup steps: README.md
+// ============================================================================
+Guide Tour HTML =
+// ---------- EDIT 1: SETTINGS ----------
+VAR GuideName   = "Guide"          // name shown above each tip, e.g. "Pulse"
+VAR Accent      = "#4C7BD9"        // main colour (label, progress bar, icon)
+VAR StepSeconds = 7                // seconds each step stays on screen
+VAR PageW       = 1920             // your page width in px (Format > Canvas settings)
+VAR PageH       = 1080             // your page height in px
+// ---------- EDIT 2: STEPS (one row per step, in order) ----------
+// X, Y, W, H = the box to spotlight (top-left corner, width, height) in px
+// BX, BY     = top-left corner of the speech bubble (bubble is 460 px wide)
+// Txt        = what the guide says. Plain text; avoid double quotes.
+VAR Steps =
+    DATATABLE (
+        "Step", INTEGER, "X", INTEGER, "Y", INTEGER, "W", INTEGER, "H", INTEGER,
+        "BX", INTEGER, "BY", INTEGER, "Txt", STRING,
+        {
+            { 1,  24, 340, 1872,  76,  600, 432, "This strip sums up the page in plain English. Click Found, Matters and Do to read it in three steps." },
+            { 2,  24, 102, 1872, 224,  600, 346, "These cards are the headline numbers. Hover any card to see what the trend says." },
+            { 3,  24, 430, 1872, 372,  700, 250, "The main chart: what happened and when. Numbered dots mark the turning points." },
+            { 4,  24, 816,  860, 240,  900, 560, "How we compare with our peers, measure by measure, with the gap and a verdict." },
+            { 5, 898, 816,  640, 240, 1000, 560, "The recommendation for the board, and the three steps that back it up." },
+            { 6, 340,  30, 1556,  52,  980, 108, "Up here: the pages, the filters, and this tour. Enjoy exploring!" }
+        }
+    )
+// ---------- NOTHING TO EDIT BELOW THIS LINE ----------
+VAR N = COUNTROWS ( Steps )
+VAR T = N * StepSeconds
+VAR R0 =
+    ADDCOLUMNS (
+        Steps,
+        "Box", "left:" & [X] - 8 & "px;top:" & [Y] - 8 & "px;width:" & [W] + 16 & "px;height:" & [H] + 16 & "px",
+        "Bub", "left:" & [BX] & "px;top:" & [BY] & "px",
+        "pA", IF ( [Step] = 1, 0, ( ( [Step] - 1 ) * StepSeconds + 0.9 ) / T * 100 ),
+        "pB", ( ( [Step] - 1 ) * StepSeconds + StepSeconds - 0.9 ) / T * 100,
+        "pI0", ( ( [Step] - 1 ) * StepSeconds + 0.9 ) / T * 100,
+        "pI1", ( ( [Step] - 1 ) * StepSeconds + 1.4 ) / T * 100,
+        "pO0", ( [Step] * StepSeconds - 1.0 ) / T * 100,
+        "pO1", ( [Step] * StepSeconds - 0.8 ) / T * 100
+    )
+// percentages are written as text by hand so they always use a dot, whatever your locale
+VAR R =
+    ADDCOLUMNS (
+        R0,
+        "fA",  INT ( [pA] )  & "." & RIGHT ( "0" & INT ( MOD ( [pA] * 100, 100 ) ), 2 ) & "%",
+        "fB",  INT ( [pB] )  & "." & RIGHT ( "0" & INT ( MOD ( [pB] * 100, 100 ) ), 2 ) & "%",
+        "fI0", INT ( [pI0] ) & "." & RIGHT ( "0" & INT ( MOD ( [pI0] * 100, 100 ) ), 2 ) & "%",
+        "fI1", INT ( [pI1] ) & "." & RIGHT ( "0" & INT ( MOD ( [pI1] * 100, 100 ) ), 2 ) & "%",
+        "fO0", INT ( [pO0] ) & "." & RIGHT ( "0" & INT ( MOD ( [pO0] * 100, 100 ) ), 2 ) & "%",
+        "fO1", INT ( [pO1] ) & "." & RIGHT ( "0" & INT ( MOD ( [pO1] * 100, 100 ) ), 2 ) & "%"
+    )
+VAR LastBox = MAXX ( FILTER ( R, [Step] = N ), [Box] )
+VAR LastBub = MAXX ( FILTER ( R, [Step] = N ), [Bub] )
+VAR SpotKeys =
+    "@keyframes spot{"
+        & CONCATENATEX ( R, [fA] & "{" & [Box] & "}" & [fB] & "{" & [Box] & "}", "", [Step], ASC )
+        & "100%{" & LastBox & "}}"
+VAR BubKeys =
+    "@keyframes bub{"
+        & CONCATENATEX ( R, [fA] & "{" & [Bub] & "}" & [fB] & "{" & [Bub] & "}", "", [Step], ASC )
+        & "100%{" & LastBub & "}}"
+VAR TextKeys =
+    CONCATENATEX (
+        R,
+        "@keyframes tx" & [Step] & "{"
+            & SWITCH (
+                TRUE (),
+                [Step] = 1,
+                    "0%{opacity:1}" & [fO0] & "{opacity:1}" & [fO1] & "{opacity:0}100%{opacity:0}",
+                [Step] = N,
+                    "0%{opacity:0}" & [fI0] & "{opacity:0}" & [fI1] & "{opacity:1}100%{opacity:1}",
+                "0%{opacity:0}" & [fI0] & "{opacity:0}" & [fI1] & "{opacity:1}" & [fO0] & "{opacity:1}" & [fO1] & "{opacity:0}100%{opacity:0}"
+            )
+            & "}.t" & [Step] & "{animation:tx" & [Step] & " " & T & "s linear forwards}",
+        "", [Step], ASC
+    )
+VAR Css =
+    "html,body{margin:0;overflow:hidden}"
+        & ".nv{position:relative;width:" & PageW & "px;height:" & PageH & "px;font-family:Segoe UI,sans-serif;color:#2B3445}"
+        & SpotKeys & BubKeys & TextKeys
+        & "@keyframes prog{0%{width:0}100%{width:100%}}"
+        & ".sp{position:absolute;border-radius:20px;box-shadow:0 0 0 4000px rgba(12,20,42,0.68);outline:2px solid rgba(255,255,255,0.85);outline-offset:2px;animation:spot " & T & "s ease-in-out forwards}"
+        & ".bb{position:absolute;width:460px;z-index:2;animation:bub " & T & "s ease-in-out forwards}"
+        & ".pg{animation:prog " & T & "s linear forwards}"
+        & ".nv:hover .sp,.nv:hover .bb,.nv:hover .tt,.nv:hover .pg{animation-play-state:paused}"
+        & ".msgr{display:flex}.msgp{display:none}.nv:hover .msgp{display:flex}.nv:hover .msgr{display:none}"
+VAR Icon =
+    "<svg viewBox='0 0 60 60' width='52' height='52'><circle cx='30' cy='30' r='28' fill='" & Accent & "'/>"
+        & "<circle cx='22' cy='26' r='3.5' fill='#FFFFFF'/><circle cx='38' cy='26' r='3.5' fill='#FFFFFF'/>"
+        & "<path d='M20 37 Q30 45 40 37' fill='none' stroke='#FFFFFF' stroke-width='3.5' stroke-linecap='round'/></svg>"
+VAR Mouse =
+    "<svg width='22' height='30' viewBox='0 0 22 30'><rect x='1.5' y='1.5' width='19' height='27' rx='9.5' fill='none' stroke='currentColor' stroke-width='2.5'/><line x1='11' y1='6' x2='11' y2='11' stroke='currentColor' stroke-width='2.5' stroke-linecap='round'/></svg>"
+VAR Tips =
+    CONCATENATEX (
+        R,
+        "<div class='tt t" & [Step] & "' style='position:absolute;inset:0;opacity:0'>"
+            & "<div style='font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:" & Accent & "'>" & GuideName & " · " & [Step] & " of " & N & "</div>"
+            & "<div style='font-size:15px;line-height:1.5;margin-top:4px'>" & [Txt] & "</div></div>",
+        "", [Step], ASC
+    )
+VAR BarLeft = ( PageW - 1000 ) / 2
+VAR BarTop  = PageH - 128
+RETURN
+    "<style>" & Css & "</style><div class='nv'><div class='sp'></div>"
+        & "<div class='bb'><div style='display:flex;gap:14px;align-items:flex-start;background:#FFFFFF;border-radius:18px;padding:16px 18px;box-shadow:0 18px 40px rgba(0,0,0,.35)'>"
+        & Icon & "<div style='position:relative;flex:1;min-height:118px'>" & Tips & "</div></div></div>"
+        & "<div style='position:absolute;left:" & BarLeft & "px;top:" & BarTop & "px;width:1000px;height:102px;box-sizing:border-box;background:#FFFFFF;border-radius:18px;padding:16px 22px;box-shadow:0 16px 40px rgba(0,0,0,.4);z-index:3'>"
+        & "<div class='msgr' style='align-items:center;gap:12px;color:#1E2F57;height:42px;width:820px'>" & Mouse & "<span style='font-size:20px;font-weight:700'>Move your mouse off the page to let the tour play.</span></div>"
+        & "<div class='msgp' style='align-items:center;gap:12px;color:#C2570C;height:42px;width:820px'>" & Mouse & "<span style='font-size:20px;font-weight:700'>Paused. Move your mouse away to continue.</span></div>"
+        & "<div style='position:absolute;left:870px;top:16px;width:110px;height:42px;border-radius:10px;background:" & Accent & ";color:#FFFFFF;font-size:13px;letter-spacing:.08em;display:flex;align-items:center;justify-content:center'>CLOSE</div>"
+        & "<div style='margin-top:14px;height:8px;border-radius:4px;background:#E3EBFB;overflow:hidden'><div class='pg' style='height:100%;width:0;background:" & Accent & "'></div></div></div></div>"
