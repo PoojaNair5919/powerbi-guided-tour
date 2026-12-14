@@ -6,6 +6,8 @@ An animated tour for any Power BI report page: a spotlight moves from section to
 
 Made by **Pooja Nair** for *Pulse Check*, runner-up in the Onyx Data #DataDNA November 2026 challenge. Built with the help of AI (Claude). Free to use and adapt; a credit or a tag on LinkedIn is always appreciated: [linkedin.com/in/pooja-nair](https://www.linkedin.com/in/pooja-nair)
 
+**Live preview:** [see the tour play in your browser](https://poojanair5919.github.io/powerbi-guided-tour/preview.html)
+
 ## What's in this folder
 | File | What it is |
 |---|---|
